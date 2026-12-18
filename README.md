@@ -218,4 +218,4 @@ Invalid input returns HTTP 400 with an `error` message; if no trained model exis
 
 ## Author
 
-**Kethan** – [@kethan1906](https://github.com/kethan1906)
+**SRINIKETHAN** – [@kethan1906](https://github.com/kethan1906)
