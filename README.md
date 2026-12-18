@@ -209,6 +209,10 @@ Example response:
 
 Invalid input returns HTTP 400 with an `error` message; if no trained model exists, the prediction endpoints return HTTP 503.
 
+## Development Status
+
+**Completed.** Data cleaning, EDA, model comparison and tuning, evaluation, the saved pipeline, the web app and the API are implemented; the tests cover cleaning, features, training, prediction and the API. The dataset is not included in this repository: download it as described in [data/README.md](data/README.md) and run `python -m src.train` before starting the app.
+
 ## Limitations
 
 - The data are a public, partly duplicated file of unclear provenance; results show the pipeline works on this data, not that it predicts real-world pay.
