@@ -1,0 +1,164 @@
+{
+  "dataset": {
+    "rows_raw": 6704,
+    "unrecognised_education_labels_set_to_missing": 0,
+    "dropped_missing_salary": 5,
+    "dropped_implausible_salary": 4,
+    "dropped_exact_duplicates": 4912,
+    "rows_clean": 1783,
+    "rows_with_missing_features_kept_for_imputation": 1,
+    "rows_train": 1426,
+    "rows_test": 357,
+    "exact_duplicate_rows_shared_between_train_and_test": 0
+  },
+  "settings": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "cv_folds": 5,
+    "cv_shuffle": true,
+    "raw_features": [
+      "Age",
+      "Gender",
+      "Education_Level",
+      "Job_Title",
+      "Years_of_Experience"
+    ],
+    "feature_roles_after_engineering": {
+      "numeric": [
+        "Age",
+        "Years_of_Experience",
+        "Experience_Squared"
+      ],
+      "ordinal": [
+        "Education_Level"
+      ],
+      "low_cardinality": [
+        "Gender",
+        "Title_Level",
+        "Career_Stage"
+      ],
+      "high_cardinality": [
+        "Job_Title"
+      ]
+    }
+  },
+  "models": {
+    "linear_regression": {
+      "default_settings_cv": {
+        "RMSE": 18105.047676013666,
+        "RMSE_std": 470.2498356611607,
+        "MAE": 13141.231809849964,
+        "R2": 0.8742729158093642
+      },
+      "tuned_cv": {
+        "RMSE": 18105.047676013666,
+        "RMSE_std": 470.2498356611607,
+        "MAE": 13141.231809849964,
+        "R2": 0.8742729158093642
+      },
+      "grid_combinations": 1,
+      "best_params": {}
+    },
+    "random_forest": {
+      "default_settings_cv": {
+        "RMSE": 15978.008806261034,
+        "RMSE_std": 614.3676927139016,
+        "MAE": 10880.481523941902,
+        "R2": 0.9020967782112697
+      },
+      "tuned_cv": {
+        "RMSE": 14961.648940342659,
+        "RMSE_std": 461.92891982320685,
+        "MAE": 9959.385159477857,
+        "R2": 0.91420466030293
+      },
+      "grid_combinations": 9,
+      "best_params": {
+        "max_depth": null,
+        "min_samples_leaf": 1,
+        "n_estimators": 300
+      }
+    },
+    "gradient_boosting": {
+      "default_settings_cv": {
+        "RMSE": 16905.847496408907,
+        "RMSE_std": 237.16103192094585,
+        "MAE": 12347.588173738735,
+        "R2": 0.8903915788333456
+      },
+      "tuned_cv": {
+        "RMSE": 14441.470298139448,
+        "RMSE_std": 211.87985065244138,
+        "MAE": 9550.752580142997,
+        "R2": 0.9200582547982179
+      },
+      "grid_combinations": 18,
+      "best_params": {
+        "learning_rate": 0.2,
+        "max_depth": 4,
+        "min_samples_leaf": 1,
+        "n_estimators": 300
+      }
+    }
+  },
+  "selected_model": "gradient_boosting",
+  "test_metrics_selected_model": {
+    "RMSE": 14942.454085565594,
+    "MAE": 9397.75907136852,
+    "R2": 0.9176033867534453
+  },
+  "test_bootstrap_ci_selected_model": {
+    "RMSE_95CI": [
+      12601.658459770228,
+      17219.223426315497
+    ],
+    "R2_95CI": [
+      0.8870919274563394,
+      0.9424703983129874
+    ],
+    "bootstrap_samples": 1000
+  },
+  "reference_mean_baseline_test_metrics": {
+    "RMSE": 52068.49431949693,
+    "MAE": 44793.93596512939,
+    "R2": -0.0004964215242964087
+  },
+  "robustness": {
+    "test_rows_with_identical_features_in_train": 0.19047619047619047,
+    "grouped_cv_selected_model_on_train": {
+      "RMSE": 15826.713530453218,
+      "RMSE_std": 775.8517845956336,
+      "MAE": 10334.901333170405,
+      "R2": 0.9037769939420475
+    }
+  },
+  "permutation_importance_test": [
+    {
+      "feature": "Years_of_Experience",
+      "importance_mean": 48785.6,
+      "importance_std": 1950.2
+    },
+    {
+      "feature": "Job_Title",
+      "importance_mean": 20167.6,
+      "importance_std": 1047.8
+    },
+    {
+      "feature": "Age",
+      "importance_mean": 7238.4,
+      "importance_std": 840.1
+    },
+    {
+      "feature": "Education_Level",
+      "importance_mean": 3227.4,
+      "importance_std": 461.4
+    },
+    {
+      "feature": "Gender",
+      "importance_mean": 103.7,
+      "importance_std": 130.1
+    }
+  ],
+  "sklearn_version": "1.8.0",
+  "notes": "Tuned CV scores are selected on the same folds and are slightly optimistic; the test metrics come from rows never used for tuning or selection."
+}

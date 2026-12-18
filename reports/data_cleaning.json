@@ -1,0 +1,9 @@
+{
+  "rows_raw": 6704,
+  "unrecognised_education_labels_set_to_missing": 0,
+  "dropped_missing_salary": 5,
+  "dropped_implausible_salary": 4,
+  "dropped_exact_duplicates": 4912,
+  "rows_clean": 1783,
+  "rows_with_missing_features_kept_for_imputation": 1
+}

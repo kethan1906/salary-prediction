@@ -12,16 +12,16 @@ import joblib
 import numpy as np
 import pandas as pd
 import sklearn
+from sklearn.base import clone
 from sklearn.dummy import DummyRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.base import clone
 from sklearn.model_selection import GridSearchCV, GroupKFold, KFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer
 
 from src.config import (
-    BOOTSTRAP_SAMPLES, CV_FOLDS, DATA_PATH, FIGURES_DIR, METADATA_PATH, MODEL_PATH,
+    BOOTSTRAP_SAMPLES, CV_FOLDS, DATA_PATH, EDUCATION_ORDER, FIGURES_DIR, METADATA_PATH, MODEL_PATH,
     PERMUTATION_REPEATS, RANDOM_STATE, RAW_FEATURES, REPORTS_DIR, TARGET_COLUMN, TEST_SIZE,
 )
 from src.data_loader import load_data
@@ -176,7 +176,7 @@ def run_training(
                             for c in ("Age", "Years_of_Experience")},
         "known_categories": {
             "Gender": sorted(X_train["Gender"].dropna().unique()),
-            "Education_Level": [e for e in ["High School", "Bachelor's", "Master's", "PhD"]
+            "Education_Level": [e for e in EDUCATION_ORDER
                                 if e in set(X_train["Education_Level"].dropna())],
             "Job_Title": sorted(title_counts.index),
         },

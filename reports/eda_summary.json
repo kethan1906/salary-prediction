@@ -1,0 +1,112 @@
+{
+  "data_cleaning": {
+    "rows_raw": 6704,
+    "unrecognised_education_labels_set_to_missing": 0,
+    "dropped_missing_salary": 5,
+    "dropped_implausible_salary": 4,
+    "dropped_exact_duplicates": 4912,
+    "rows_clean": 1783,
+    "rows_with_missing_features_kept_for_imputation": 1
+  },
+  "salary": {
+    "count": 1783.0,
+    "mean": 113465.5,
+    "std": 51356.1,
+    "min": 25000.0,
+    "25%": 70000.0,
+    "50%": 110000.0,
+    "75%": 160000.0,
+    "max": 250000.0
+  },
+  "correlation": {
+    "Age": {
+      "Age": 1.0,
+      "Years_of_Experience": 0.936,
+      "Salary": 0.767
+    },
+    "Years_of_Experience": {
+      "Age": 0.936,
+      "Years_of_Experience": 1.0,
+      "Salary": 0.819
+    },
+    "Salary": {
+      "Age": 0.767,
+      "Years_of_Experience": 0.819,
+      "Salary": 1.0
+    }
+  },
+  "distinct_job_titles": 192,
+  "job_titles_with_fewer_than_5_rows": 134,
+  "by_education": {
+    "High School": {
+      "rows": 110,
+      "median": 35000.0,
+      "mean": 45436.0
+    },
+    "Bachelor's": {
+      "rows": 764,
+      "median": 80000.0,
+      "mean": 91555.0
+    },
+    "Master's": {
+      "rows": 568,
+      "median": 127131.0,
+      "mean": 127433.0
+    },
+    "PhD": {
+      "rows": 340,
+      "median": 170000.0,
+      "mean": 161414.0
+    }
+  },
+  "by_gender": {
+    "Female": {
+      "rows": 811,
+      "median": 105000.0,
+      "mean": 107629.0
+    },
+    "Male": {
+      "rows": 965,
+      "median": 120000.0,
+      "mean": 118281.0
+    },
+    "Other": {
+      "rows": 7,
+      "median": 158254.0,
+      "mean": 125819.0
+    }
+  },
+  "by_title_level": {
+    "Director": {
+      "rows": 117,
+      "median": 160000.0,
+      "mean": 149316.0
+    },
+    "Executive": {
+      "rows": 5,
+      "median": 220000.0,
+      "mean": 222000.0
+    },
+    "Junior": {
+      "rows": 157,
+      "median": 40000.0,
+      "mean": 41535.0
+    },
+    "Manager": {
+      "rows": 474,
+      "median": 125000.0,
+      "mean": 128834.0
+    },
+    "Senior": {
+      "rows": 293,
+      "median": 145000.0,
+      "mean": 140678.0
+    },
+    "Standard": {
+      "rows": 737,
+      "median": 95000.0,
+      "mean": 101658.0
+    }
+  },
+  "note": "Group statistics are descriptive. They are not controlled for experience, education or job title and must not be read as causal effects."
+}
