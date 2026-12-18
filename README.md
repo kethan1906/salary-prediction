@@ -1,385 +1,190 @@
-# 💰 Salary Prediction System
+# Salary Prediction System
 
-<p align="center">
+A supervised regression project that predicts salary from age, gender, education level, job title and years of experience. It covers the full workflow: data cleaning, exploratory analysis, feature engineering, a three-model comparison with cross-validation and `GridSearchCV`, held-out evaluation, feature-importance analysis, model persistence, and a small Flask web app with a JSON API.
 
-  <img src="https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white" />
-  <img src="https://img.shields.io/badge/Flask-REST%20API-black?logo=flask&logoColor=white" />
-  <img src="https://img.shields.io/badge/scikit--learn-Machine%20Learning-orange?logo=scikit-learn&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tests-30%20Passed-success" />
-  <img src="https://img.shields.io/badge/Model-Gradient%20Boosting-blueviolet" />
+## Problem
 
-</p>
+Salary data is messy: labels are inconsistent, rows are duplicated and job titles are high-cardinality. This project builds a reproducible pipeline that cleans the data, trains and compares models honestly (no train/test leakage), and serves predictions with input validation and warnings when a request falls outside the training data.
 
-<p align="center">
-  <b>An end-to-end machine learning application for predicting employee salary from professional and demographic attributes.</b>
-</p>
+## Features
 
----
+- **Data cleaning** – normalises column names and labels, drops rows without a salary, drops implausible salaries, and removes exact duplicates *before* the train/test split.
+- **Feature engineering** inside the saved pipeline – `Experience_Squared`, `Career_Stage` and a `Title_Level` seniority bucket derived from job-title keywords.
+- **Preprocessing** – median imputation and scaling for numeric columns, ordered encoding for education, one-hot encoding for categorical columns, with rare job titles grouped.
+- **Model comparison** – Linear Regression, Random Forest and Gradient Boosting, each scored with 5-fold CV and tuned with `GridSearchCV`; the lowest tuned CV RMSE is selected.
+- **Evaluation** – one-time held-out test, bootstrap confidence intervals, a mean-predictor baseline, a grouped-CV robustness check and permutation importance.
+- **Web app and API** – Flask form plus `/api/predict`, `/api/options` and `/api/health`, with validation and training-range warnings.
+- **Tests** – 30 pytest tests covering cleaning, features, training, prediction and the API.
 
-## 📌 Overview
+## Tech Stack
 
-The **Salary Prediction System** is a machine learning application that estimates an employee's salary using:
+| Area | Tools |
+| --- | --- |
+| Language | Python 3.10+ |
+| Data | pandas, NumPy |
+| Machine learning | scikit-learn, joblib |
+| Plots | matplotlib |
+| Web | Flask, HTML, CSS, JavaScript |
+| Testing | pytest |
 
-- Age
-- Gender
-- Education Level
-- Job Title
-- Years of Experience
+## Dataset
 
-The project follows a complete ML pipeline:
+`data/raw/Salary_Data.csv` – 6,704 rows, 6 columns (`Age, Gender, Education Level, Job Title, Years of Experience, Salary`). The CSV is not committed to this repository; download it as described in [Installation](#installation).
+
+- **Source:** the public Kaggle dataset *Salary_Data* by **mohithsairamreddy** – https://www.kaggle.com/datasets/mohithsairamreddy/salary-data. Its page describes the data as collected from surveys, job-posting sites and other public sources.
+- **Salary units** are not clearly documented (values look annual), so this project treats salaries as relative "dataset units".
+- See `data/README.md` for provenance notes.
+
+### Data quality
+
+| Issue | Handling |
+| --- | --- |
+| 4,912 of 6,704 rows are exact duplicates | Dropped before the train/test split so identical rows cannot appear on both sides |
+| 5 rows without a salary | Dropped |
+| 4 salaries of 350–579 (next lowest is 25,000) | Dropped as implausible (< 10,000) |
+| Inconsistent education labels ("Bachelor's" vs "Bachelor's Degree", "phD") | Normalised to High School / Bachelor's / Master's / PhD |
+| 1 row with missing education | Kept; imputed inside the pipeline |
+| 192 distinct job titles, most with few rows | Rare titles grouped (< 5 rows) plus a title-seniority feature |
+
+Result: **1,783 clean unique rows** (1,426 train / 357 test). Counts are in `reports/data_cleaning.json`.
+
+## How It Works
 
 ```text
-Raw Dataset
-     ↓
-Data Cleaning
-     ↓
-Feature Engineering
-     ↓
-Train / Test Split
-     ↓
-Preprocessing
-     ↓
-Model Comparison
-     ↓
-Hyperparameter Tuning
-     ↓
-Best Model Selection
-     ↓
-Evaluation
-     ↓
-Saved ML Pipeline
-     ↓
-Flask Web Application
-     ↓
-Salary Prediction
+raw CSV -> clean (labels, missing, implausible, de-duplicate) -> 80/20 split (random_state=42)
+saved scikit-learn Pipeline:
+  feature engineering (Experience_Squared, Career_Stage, Title_Level)
+  -> numeric: median impute + scale | education: ordered encoding
+     gender / seniority / career stage: one-hot | job title: one-hot, rare titles grouped
+  -> model
+for each of Linear Regression / Random Forest / Gradient Boosting:
+  5-fold shuffled CV with fixed settings, then GridSearchCV on the same folds
+lowest tuned CV RMSE wins -> evaluated once on the held-out test split
+-> permutation importance, bootstrap confidence intervals, figures, saved model + metadata
 ```
 
-The system compares multiple regression algorithms and automatically selects the best-performing model using cross-validation.
+Because feature engineering is part of the saved pipeline, prediction takes the raw columns and cannot drift from training.
 
----
+## Results
 
-# 🚀 Key Features
+Produced by `python -m src.train`; full figures are in `reports/metrics.json`.
 
-### 🧹 Data Cleaning
-- Normalizes column names and categorical values
-- Removes missing target values
-- Removes implausible salary values
-- Removes exact duplicate records
-- Handles missing feature values through preprocessing
+5-fold CV on the 1,426 training rows (mean):
 
-### 🧠 Feature Engineering
+| Model | RMSE, fixed settings | RMSE, tuned | MAE (tuned) | R² (tuned) |
+| --- | ---: | ---: | ---: | ---: |
+| Linear Regression | 18,105 | 18,105 | 13,141 | 0.874 |
+| Random Forest | 15,978 | 14,962 | 9,959 | 0.914 |
+| **Gradient Boosting (selected)** | 16,906 | **14,441** | **9,551** | **0.920** |
 
-Additional features are derived from the original dataset, including:
+Selected settings: `learning_rate=0.2, max_depth=4, min_samples_leaf=1, n_estimators=300`.
 
-- `Experience_Squared`
-- `Career_Stage`
-- `Title_Level`
+Held-out test set (357 rows, used once):
 
-These features help the models capture nonlinear relationships and seniority information.
+| Metric | Value | 95% bootstrap CI |
+| --- | ---: | --- |
+| RMSE | 14,942 | 12,602 – 17,219 |
+| MAE | 9,398 | |
+| R² | 0.918 | 0.887 – 0.942 |
 
-### ⚙️ Automated Preprocessing
+A mean-predictor baseline scores RMSE 52,068 and R² 0.000 on the same rows.
 
-The project uses `ColumnTransformer` and separate preprocessing pipelines for numerical and categorical features.
+**Stricter check:** 19% of test rows share identical features with a training row, so the selected model was also scored with grouped 5-fold CV (identical-feature rows kept together): RMSE 15,827, R² 0.904. Treat roughly R² 0.90 as the conservative estimate.
 
-**Numerical features:**
+The numbers above were produced with scikit-learn 1.8.0. Other library versions can shift the Gradient Boosting scores slightly (a run with scikit-learn 1.9.1 gave test RMSE 14,689, MAE 9,294, R² 0.920) without changing the conclusions.
 
-```text
-Median Imputation
-      ↓
-Standard Scaling
-```
+**Permutation importance** (test set, RMSE increase when a column is shuffled): Years_of_Experience 48.8k, Job_Title 20.2k, Age 7.2k, Education_Level 3.2k, Gender 0.1k. Age and experience are strongly correlated (r = 0.94), so importance is shared between them.
 
-**Categorical features:**
+![Feature importance](reports/figures/feature_importance.png)
 
-```text
-Categorical Imputation
-      ↓
-Encoding
-      ↓
-Model
-```
+**EDA highlights** (`python -m src.eda`, figures in `reports/figures/`): salary correlates with years of experience (r = 0.82) and age (0.77). Median salary rises with education (High School 35k, Bachelor's 80k, Master's 127k, PhD 170k) and with title seniority. These are descriptive statistics, not causal effects.
 
-Job titles are handled as high-cardinality categorical features, with infrequent categories grouped to reduce overfitting.
+| | |
+| --- | --- |
+| ![Salary vs experience](reports/figures/salary_vs_experience.png) | ![Salary by education](reports/figures/salary_by_education.png) |
+| ![Model comparison](reports/figures/model_comparison.png) | ![Predicted vs actual](reports/figures/predicted_vs_actual.png) |
 
-### 🤖 Multiple ML Models
+## Screenshots
 
-The project compares:
+| Web interface | Prediction result |
+| --- | --- |
+| ![Salary predictor interface](screenshots/salary-predictor-interface.png) | ![Salary prediction result](screenshots/salary-prediction-result.png) |
 
-- Linear Regression
-- Random Forest
-- Gradient Boosting
+Test run:
 
-Hyperparameters are optimized using:
+![Tests passed](screenshots/tests-passed.png)
+
+## Project Structure
 
 ```text
-GridSearchCV
-```
-
-The model with the best cross-validation RMSE is selected automatically.
-
-### 💾 Model Persistence
-
-The complete preprocessing + model pipeline is saved using **Joblib**.
-
-This ensures that the same transformations used during training are also used during prediction.
-
-### 🌐 Flask Web Application
-
-A Flask application provides:
-
-- Interactive web interface
-- Salary prediction
-- Input validation
-- Training-range warnings
-- Prediction API
-- Health-check endpoint
-
----
-
-# 🏗️ Project Architecture
-
-```text
-                         ┌─────────────────────┐
-                         │   Salary Dataset    │
-                         │   Salary_Data.csv   │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │    Data Loader      │
-                         │   data_loader.py    │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │ Feature Engineering │
-                         │ feature_engineering │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │ Train / Test Split  │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                 ┌────────────────────────────────────┐
-                 │       Preprocessing Pipeline       │
-                 │                                    │
-                 │ Numeric → Imputation → Scaling    │
-                 │ Categorical → Encoding             │
-                 └────────────────┬───────────────────┘
-                                  │
-                                  ▼
-              ┌──────────────────────────────────────────┐
-              │             Model Comparison             │
-              │                                          │
-              │ Linear Regression                        │
-              │ Random Forest                            │
-              │ Gradient Boosting                        │
-              └────────────────────┬─────────────────────┘
-                                   │
-                                   ▼
-                         ┌─────────────────────┐
-                         │    GridSearchCV     │
-                         │ Hyperparameter Tune │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │  Best Model        │
-                         │ Gradient Boosting  │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │ Saved ML Pipeline   │
-                         │ salary_pipeline     │
-                         │      .joblib        │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │   Flask Application │
-                         │      app.py         │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │  Salary Prediction  │
-                         └─────────────────────┘
-```
-
----
-
-# 📂 Project Structure
-
-```text
-Salary-Prediction-Final/
-│
-├── app.py
+salary-prediction/
+├── app.py                  # Flask web app and JSON API
 ├── requirements.txt
-├── README.md
-│
 ├── data/
-│   └── raw/
-│       └── Salary_Data.csv
-│
-├── models/
-│   └── salary_pipeline.joblib
-│
-├── reports/
-│   ├── metrics.json
-│   └── ...
-│
+│   ├── README.md           # dataset source and quality notes
+│   └── raw/                # place Salary_Data.csv here (not committed)
+├── models/                 # generated by training (git-ignored)
+├── reports/                # metrics.json, model_comparison.csv, feature_importance.csv,
+│   └── figures/            # data_cleaning.json, eda_summary.json and PNG figures
+├── screenshots/
 ├── src/
-│   ├── config.py
-│   ├── data_loader.py
+│   ├── config.py           # paths, split settings, column roles
+│   ├── data_loader.py      # loading and cleaning
 │   ├── feature_engineering.py
-│   ├── preprocessing.py
-│   ├── models.py
+│   ├── preprocessing.py    # ColumnTransformer
+│   ├── models.py           # candidate models and tuning grids
+│   ├── train.py            # training, tuning, evaluation, persistence
+│   ├── eda.py              # data-quality report and EDA figures
+│   ├── reporting.py        # matplotlib figures
 │   ├── model_loader.py
-│   ├── predict.py
-│   ├── train.py
-│   ├── eda.py
-│   └── reporting.py
-│
-├── tests/
-│   └── test_salary.py
-│
-└── screenshots/
-    ├── salary-prediction-result.png
-    ├── salary-predictor-interface.png
-    └── tests-passed.png
+│   └── predict.py          # validation and prediction (also a CLI)
+├── static/                 # app.js, style.css
+├── templates/index.html
+└── tests/test_salary.py
 ```
 
----
+## Installation
 
-# 📊 Model Performance
+Requires Python 3.10 or newer.
 
-The final training run selected **Gradient Boosting** as the best-performing model.
-
-| Metric | Result |
-|---|---:|
-| Selected Model | Gradient Boosting |
-| Test Samples | 357 |
-| RMSE | 14,689 |
-| MAE | 9,294 |
-| R² | 0.920 |
-
-### What these metrics mean
-
-**MAE — 9,294**
-
-On average, the prediction differs from the actual salary by approximately 9,294 salary units.
-
-**RMSE — 14,689**
-
-RMSE gives more weight to larger prediction errors, making it useful for evaluating whether the model occasionally makes large mistakes.
-
-**R² — 0.920**
-
-The model explains approximately 92% of the variance in the held-out test data.
-
-> Note: The dataset's salary units are not clearly documented, so the predictions should be interpreted as statistical estimates rather than financial advice.
-
----
-
-# 🧪 Testing
-
-The project includes automated tests covering:
-
-- Data loading
-- Data cleaning
-- Feature engineering
-- Preprocessing
-- Model training
-- Model selection
-- Prediction validation
-- Model persistence
-- Reproducibility
-- Flask endpoints
-
-The final local test run:
-
-```text
-30 passed in 29.35s
+```bash
+git clone https://github.com/kethan1906/salary-prediction.git
+cd salary-prediction
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-### Test Result
+Download `Salary_Data.csv` from the [Kaggle dataset page](https://www.kaggle.com/datasets/mohithsairamreddy/salary-data) and save it as `data/raw/Salary_Data.csv`. Training, EDA and most tests need this file.
 
-![Tests Passed](screenshots/tests-passed.png)
+## Usage
 
----
-
-# 🖥️ Web Application
-
-The project provides a Flask-based web interface where users can enter:
-
-- Age
-- Gender
-- Education Level
-- Job Title
-- Years of Experience
-
-and receive a predicted salary.
-
-### Application Interface
-
-![Salary Predictor Interface](screenshots/salary-predictor-interface.png)
-
----
-
-# 💰 Example Prediction
-
-Example input:
-
-```text
-Age: 32
-Gender: Male
-Education: Master's
-Job Title: Data Analyst
-Years of Experience: 5
+```bash
+python -m src.eda      # data-quality report and EDA figures (seconds)
+python -m src.train    # tune, compare, evaluate and save the model (about a minute)
+python app.py          # web app at http://127.0.0.1:5000
+pytest                 # run the test suite (about 30 s)
 ```
 
-Example prediction:
+`models/` is generated and git-ignored, so run `python -m src.train` before starting the app. The saved `.joblib` file is tied to the scikit-learn version recorded in `models/model_metadata.json`; retrain after upgrading, and only load model files you trained yourself.
 
-```text
-Predicted Salary: 106,878
+Command-line prediction:
+
+```bash
+python -m src.predict --age 32 --gender Male --education "Master's" --job-title "Data Scientist" --years 6
 ```
 
-### Prediction Result
+The app reads `HOST`, `PORT` and `FLASK_DEBUG` from the environment (defaults: `127.0.0.1`, `5000`, off).
 
-![Salary Prediction Result](screenshots/salary-prediction-result.png)
+## API
 
-> The values shown in the screenshots are sample inputs used to demonstrate the application and do not represent a real employee.
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health check, returns `{"status": "ok"}` |
+| `GET` | `/api/options` | Known genders, education levels, job titles and training ranges |
+| `POST` | `/api/predict` | Predict a salary |
 
----
-
-# 🔌 REST API
-
-The Flask application exposes REST endpoints.
-
-### Health Check
-
-```http
-GET /api/health
-```
-
-Example response:
-
-```json
-{
-  "status": "ok"
-}
-```
-
-### Prediction
-
-```http
-POST /api/predict
-```
-
-Example request:
+Example request body for `/api/predict`:
 
 ```json
 {
@@ -395,253 +200,22 @@ Example response:
 
 ```json
 {
-  "predicted_salary": 106878,
-  "typical_error_mae": 9294,
   "model": "gradient_boosting",
+  "predicted_salary": 106878.4,
+  "typical_error_mae": 9294.09,
   "warnings": []
 }
 ```
 
----
+Invalid input returns HTTP 400 with an `error` message; if no trained model exists, the prediction endpoints return HTTP 503.
 
-# ⚙️ Installation
+## Limitations
 
-## 1. Clone the repository
+- The data are a public, partly duplicated file of unclear provenance; results show the pipeline works on this data, not that it predicts real-world pay.
+- Salary units are unclear; no currency or period is claimed.
+- Job titles not seen in training are handled approximately (seniority keywords, experience and age), and the app warns in that case. Inputs outside the training ranges are extrapolation.
+- Near-identical rows make even the held-out score somewhat optimistic (see the grouped-CV check above).
 
-```bash
-git clone https://github.com/kethan1906/salary-prediction.git
-cd salary-prediction
-```
+## Author
 
-## 2. Create a virtual environment
-
-### Windows
-
-```bash
-py -m venv venv
-```
-
-Activate it:
-
-```bash
-venv\Scripts\activate
-```
-
-## 3. Install dependencies
-
-```bash
-py -m pip install -r requirements.txt
-```
-
----
-
-# 🏋️ Train the Model
-
-Run:
-
-```bash
-py -m src.train
-```
-
-This will:
-
-1. Load the dataset
-2. Clean the data
-3. Engineer features
-4. Split the dataset
-5. Build preprocessing pipelines
-6. Train candidate models
-7. Perform hyperparameter tuning
-8. Select the best model
-9. Evaluate the final model
-10. Save the trained pipeline
-
-The trained model is saved as:
-
-```text
-models/salary_pipeline.joblib
-```
-
----
-
-# 🌐 Run the Application
-
-Start Flask:
-
-```bash
-py app.py
-```
-
-Open:
-
-```text
-http://127.0.0.1:5000
-```
-
----
-
-# 🧪 Run Tests
-
-Run the complete test suite:
-
-```bash
-py -m pytest -q
-```
-
-Expected result:
-
-```text
-30 passed
-```
-
----
-
-# 🧠 Machine Learning Pipeline
-
-The project uses a single end-to-end pipeline:
-
-```text
-Input Data
-    ↓
-Feature Engineering
-    ↓
-ColumnTransformer
-    ├── Numerical Features
-    │       ↓
-    │   Median Imputation
-    │       ↓
-    │   Scaling
-    │
-    └── Categorical Features
-            ↓
-        Imputation
-            ↓
-        Encoding
-    ↓
-Regression Model
-    ↓
-Predicted Salary
-```
-
-Keeping preprocessing and the model together is important because the exact same transformations are applied during both training and prediction.
-
----
-
-# 🔍 Model Selection
-
-Three regression algorithms are evaluated:
-
-### Linear Regression
-
-Provides a simple baseline and assumes a relatively linear relationship between features and salary.
-
-### Random Forest
-
-Uses an ensemble of decision trees and can capture nonlinear relationships and feature interactions.
-
-### Gradient Boosting
-
-Builds trees sequentially, where each new tree attempts to improve the errors made by previous trees.
-
-The final system selected **Gradient Boosting** based on the lowest tuned cross-validation RMSE.
-
----
-
-# 🛡️ Input Validation
-
-The application also performs validation before prediction.
-
-Examples include:
-
-- Invalid age values
-- Invalid experience values
-- Missing required fields
-- Unknown categorical values
-- Inputs outside the training range
-
-For example, if an age is outside the training range, the application can still provide an estimate but warns that the result is an extrapolation and may be unreliable.
-
----
-
-# 📈 Data Quality
-
-The dataset initially contained:
-
-```text
-Raw rows:        6,704
-Clean rows:      1,783
-Training rows:   1,426
-Testing rows:      357
-```
-
-The cleaning process removed:
-
-- Missing salary records
-- Implausible salary values
-- Exact duplicate records
-
-Deduplication is performed before the train/test split to reduce the possibility of identical records appearing in both datasets.
-
----
-
-# 🧰 Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| Python | Core programming language |
-| Pandas | Data manipulation |
-| NumPy | Numerical operations |
-| Scikit-learn | Machine learning |
-| Flask | Web application / REST API |
-| Joblib | Model serialization |
-| Pytest | Automated testing |
-| HTML/CSS | Frontend interface |
-
----
-
-# 💡 Why This Project?
-
-This project demonstrates an end-to-end machine learning workflow rather than only training a model in a notebook.
-
-It covers:
-
-```text
-Data
- ↓
-Cleaning
- ↓
-Feature Engineering
- ↓
-Preprocessing
- ↓
-Model Training
- ↓
-Hyperparameter Tuning
- ↓
-Evaluation
- ↓
-Model Persistence
- ↓
-REST API
- ↓
-Web Application
- ↓
-Testing
-```
-
-This makes the project suitable for demonstrating practical machine learning and software engineering concepts.
-
----
-
-
-# 👨‍💻 Author
-
-**Kethan**
-
-Software Engineering & Machine Learning Projects
-
----
-
-<p align="center">
-  ⭐ If you found this project useful, consider giving the repository a star!
-</p>
+**Kethan** – [@kethan1906](https://github.com/kethan1906)

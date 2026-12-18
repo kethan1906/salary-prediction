@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.DS_Store
+# Dataset: download from Kaggle (see data/README.md); not redistributed here
+data/raw/*.csv
+
+# Generated model artefacts (recreate with: python -m src.train)
+models/*
+!models/.gitkeep
